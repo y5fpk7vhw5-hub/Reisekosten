@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#378ADD">
+    <meta name="description" content="Reisekostenabrechnung PWA - Offline funktional">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Reiseabrechnung">
+    
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%23378ADD' width='192' height='192'/><text x='96' y='96' font-size='80' font-weight='bold' fill='white' text-anchor='middle' dominant-baseline='central'>€</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%23378ADD' width='192' height='192'/><text x='96' y='96' font-size='80' font-weight='bold' fill='white' text-anchor='middle' dominant-baseline='central'>€</text></svg>">
+    
+    <title>Reisekostenabrechnung</title>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --primary: #378ADD;
+            --primary-dark: #2a72c4;
+            --success: #639922;
+            --danger: #E24B4A;
+            --bg-primary: #ffffff;
+            --bg-secondary: #f5f5f5;
+            --text-primary: #1a1a1a;
+            --text-secondary: #666666;
+            --border-color: #dddddd;
+        }
+        
+        html, body {
+            width: 100%;
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+        
+        body {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 1.5rem 1rem;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            flex-shrink: 0;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        
+        .container {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 1rem;
+        }
+        
+        .section {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+        }
+        
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 16px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            -webkit-appearance: none;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(55, 138, 221, 0.1);
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            margin-top: 1rem;
+        }
+        
+        button {
+            flex: 1;
+            min-width: 120px;
+            padding: 12px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        button:active {
+            transform: scale(0.98);
+        }
+        
+        button.primary {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        
+        button.primary:active {
+            background: var(--primary-dark);
+        }
+        
+        button.danger {
+            background: var(--danger);
+            color: white;
+            border-color: var(--danger);
+        }
+        
+        .expense-item {
+            display: grid;
+            grid-template-columns: 40px 1fr 80px auto;
+            gap: 8px;
+            align-items: center;
+            padding: 0.75rem;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            margin-bottom: 0.75rem;
+            font-size: 13px;
+        }
+        
+        .expense-item input, .expense-item select {
+            padding: 6px;
+            margin: 0;
+        }
+        
+        .expense-delete {
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        
+        .summary {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+            font-size: 14px;
+        }
+        
+        .summary-item:last-child {
+            border-top: 1px solid var(--border-color);
+            padding-top: 0.75rem;
+            margin-bottom: 0;
+            font-weight: 600;
+        }
+        
+        .alert {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            font-size: 13px;
+        }
+        
+        .alert-success {
+            background: rgba(99, 153, 34, 0.1);
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+        
+        .alert-error {
+            background: rgba(226, 75, 74, 0.1);
+            color: var(--danger);
+            border: 1px solid var(--danger);
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Reisekostenabrechnung</h1>
+        <p>Automatisierung - Keine Installation nötig</p>
+    </div>
+    
+    <div class="container">
+        <div id="alert" class="alert alert-success hidden"></div>
+        
+        <!-- Reisedaten -->
+        <div class="section">
+            <div class="section-title">📋 Reisedaten</div>
+            
+            <div class="form-group">
+                <label>Name, Vorname *</label>
+                <input type="text" id="name" placeholder="z.B. Dennis Schlegel">
+            </div>
+            
+            <div class="form-group">
+                <label>Abteilung</label>
+                <input type="text" id="department" placeholder="z.B. Projektleitung">
+            </div>
+            
+            <div class="form-group">
+                <label>Reiseziel *</label>
+                <input type="text" id="destination" placeholder="z.B. Antwerpen, Belgien">
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                <div class="form-group">
+                    <label>Abfahrtsdatum *</label>
+                    <input type="date" id="departure_date">
+                </div>
+                <div class="form-group">
+                    <label>Rückkehrdatum *</label>
+                    <input type="date" id="return_date">
+                </div>
+            </div>
+        </div>
+        
+        <!-- Ausgaben -->
+        <div class="section">
+            <div class="section-title">💰 Ausgaben</div>
+            
+            <div class="summary">
+                <div class="summary-item">
+                    <span>Anzahl Positionen</span>
+                    <span id="expenseCount">0</span>
+                </div>
+                <div class="summary-item">
+                    <span>Gesamtbetrag</span>
+                    <span id="totalAmount">€0,00</span>
+                </div>
+            </div>
+            
+            <div id="expenseList"></div>
+            
+            <button class="primary" onclick="addExpense()" style="width: 100%; margin-bottom: 1rem;">
+                + Ausgabe hinzufügen
+            </button>
+        </div>
+        
+        <!-- Aktionen -->
+        <div class="section">
+            <div class="button-group">
+                <button class="danger" onclick="resetForm()">Zurücksetzen</button>
+                <button class="primary success" onclick="generateExcel()" style="flex-grow: 2; background: var(--success);">
+                    ✅ Excel generieren
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js"></script>
+    
+    <script>
+        let expenses = [];
+        
+        // ===== SERVICE WORKER =====
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js')
+                .then(() => console.log('✓ Service Worker registered'))
+                .catch(err => console.log('SW registration failed:', err));
+        }
+        
+        // ===== STORAGE =====
+        function saveToStorage() {
+            const data = {
+                name: document.getElementById('name').value,
+                department: document.getElementById('department').value,
+                destination: document.getElementById('destination').value,
+                departure_date: document.getElementById('departure_date').value,
+                return_date: document.getElementById('return_date').value,
+                expenses: expenses
+            };
+            localStorage.setItem('reiseabrechnung', JSON.stringify(data));
+        }
+        
+        function loadFromStorage() {
+            const data = JSON.parse(localStorage.getItem('reiseabrechnung') || '{}');
+            if (data.name) document.getElementById('name').value = data.name;
+            if (data.department) document.getElementById('department').value = data.department;
+            if (data.destination) document.getElementById('destination').value = data.destination;
+            if (data.departure_date) document.getElementById('departure_date').value = data.departure_date;
+            if (data.return_date) document.getElementById('return_date').value = data.return_date;
+            if (data.expenses) {
+                expenses = data.expenses;
+                renderExpenses();
+            }
+        }
+        
+        // ===== EXPENSES =====
+        function addExpense() {
+            expenses.push({
+                type: 'Hotel',
+                amount: 0,
+                currency: 'EUR'
+            });
+            renderExpenses();
+        }
+        
+        function renderExpenses() {
+            const list = document.getElementById('expenseList');
+            list.innerHTML = expenses.map((e, idx) => `
+                <div class="expense-item">
+                    <span style="text-align: center; font-weight: 500;">${idx + 1}.</span>
+                    <select onchange="updateExpense(${idx}, 'type', this.value)">
+                        <option ${e.type === 'Hotel' ? 'selected' : ''}>Hotel</option>
+                        <option ${e.type === 'Flug' ? 'selected' : ''}>Flug</option>
+                        <option ${e.type === 'Mietwagen' ? 'selected' : ''}>Mietwagen</option>
+                        <option ${e.type === 'Verpflegung' ? 'selected' : ''}>Verpflegung</option>
+                        <option ${e.type === 'sonstige Belegarten' ? 'selected' : ''}>Sonstiges</option>
+                    </select>
+                    <input type="number" step="0.01" value="${e.amount}" 
+                           onchange="updateExpense(${idx}, 'amount', this.value)" 
+                           placeholder="0,00">
+                    <button class="expense-delete" onclick="removeExpense(${idx})">✕</button>
+                </div>
+            `).join('');
+            
+            updateSummary();
+            saveToStorage();
+        }
+        
+        function updateExpense(idx, field, value) {
+            if (field === 'amount') {
+                expenses[idx][field] = parseFloat(value) || 0;
+            } else {
+                expenses[idx][field] = value;
+            }
+            renderExpenses();
+        }
+        
+        function removeExpense(idx) {
+            expenses.splice(idx, 1);
+            renderExpenses();
+        }
+        
+        function updateSummary() {
+            document.getElementById('expenseCount').textContent = expenses.length;
+            const total = expenses.reduce((sum, e) => sum + (e.amount || 0), 0);
+            document.getElementById('totalAmount').textContent = 
+                new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(total);
+        }
+        
+        function resetForm() {
+            if (confirm('Alle Daten löschen?')) {
+                document.getElementById('name').value = '';
+                document.getElementById('department').value = '';
+                document.getElementById('destination').value = '';
+                document.getElementById('departure_date').value = '';
+                document.getElementById('return_date').value = '';
+                expenses = [];
+                renderExpenses();
+                localStorage.removeItem('reiseabrechnung');
+            }
+        }
+        
+        // ===== EXCEL GENERIERUNG =====
+        async function generateExcel() {
+            const name = document.getElementById('name').value;
+            const destination = document.getElementById('destination').value;
+            const departure_date = document.getElementById('departure_date').value;
+            const return_date = document.getElementById('return_date').value;
+            
+            if (!name || !destination || !departure_date || !return_date) {
+                showAlert('Bitte alle Pflichtfelder ausfüllen!', 'error');
+                return;
+            }
+            
+            if (expenses.length === 0) {
+                showAlert('Bitte mindestens eine Ausgabe hinzufügen!', 'error');
+                return;
+            }
+            
+            try {
+                // Erstelle ein neues Workbook
+                const wb = XLSX.utils.book_new();
+                
+                // Daten-Sheet
+                const wsData = [
+                    ['Reisekostenabrechnung'],
+                    [],
+                    ['Name:', name],
+                    ['Abteilung:', document.getElementById('department').value],
+                    ['Reiseziel:', destination],
+                    ['Abfahrt:', departure_date],
+                    ['Rückkehr:', return_date],
+                    [],
+                    ['Ausgaben'],
+                    ['Nr.', 'Typ', 'Betrag', 'Währung']
+                ];
+                
+                // Ausgaben hinzufügen
+                expenses.forEach((exp, idx) => {
+                    wsData.push([idx + 1, exp.type, exp.amount, exp.currency]);
+                });
+                
+                // Summe
+                wsData.push([]);
+                wsData.push(['GESAMT:', '', expenses.reduce((s, e) => s + e.amount, 0), 'EUR']);
+                
+                const ws = XLSX.utils.aoa_to_sheet(wsData);
+                XLSX.utils.book_append_sheet(wb, ws, 'Abrechnung');
+                
+                // Speichere als Excel
+                const filename = `Reiseabrechnung_${name.replace(' ', '_')}_${new Date().toISOString().split('T')[0]}.xlsx`;
+                XLSX.writeFile(wb, filename);
+                
+                showAlert('✅ Excel erfolgreich generiert!', 'success');
+                
+                // Optional: Daten clearen
+                setTimeout(() => {
+                    if (confirm('Neue Abrechnung starten?')) {
+                        resetForm();
+                    }
+                }, 2000);
+                
+            } catch (err) {
+                showAlert('Fehler: ' + err.message, 'error');
+            }
+        }
+        
+        function showAlert(message, type = 'success') {
+            const alert = document.getElementById('alert');
+            alert.textContent = message;
+            alert.className = `alert alert-${type}`;
+            setTimeout(() => {
+                alert.classList.add('hidden');
+            }, 5000);
+        }
+        
+        // ===== INIT =====
+        window.addEventListener('DOMContentLoaded', () => {
+            loadFromStorage();
+            updateSummary();
+            
+            document.querySelectorAll('input, select').forEach(el => {
+                el.addEventListener('change', saveToStorage);
+            });
+        });
+    </script>
+</body>
+</html>
